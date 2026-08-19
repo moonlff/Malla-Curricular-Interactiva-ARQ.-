@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Malla Curricular Interactiva - Arquitectura</title>
+  <title>Malla Curricular - Arquitectura</title>
   <style>
     :root {
       --bg-color: #f4f6f9;
@@ -65,7 +65,7 @@
     }
 
     .semester-col {
-      background: rgba(255, 255, 255, 0.6);
+      background: rgba(255, 255, 255, 0.8);
       border-radius: 12px;
       padding: 15px;
       border: 1px solid var(--border-color);
@@ -145,10 +145,6 @@
       background: #fadbd8;
       padding: 2px 6px;
       border-radius: 4px;
-    }
-
-    .lock-icon {
-      font-size: 0.8rem;
     }
   </style>
 </head>
@@ -290,9 +286,14 @@
       }
     ];
 
-    let approvedCourses = new Set(JSON.parse(localStorage.getItem('approvedCourses')) || []);
+    let approvedCourses = new Set();
+    try {
+      const saved = localStorage.getItem('approvedCourses');
+      if (saved) approvedCourses = new Set(JSON.parse(saved));
+    } catch(e) {
+      console.log("Error leyendo localStorage", e);
+    }
 
-    // Mapa auxiliar para obtener nombres de cursos por su código
     const courseNameMap = {};
     mallaData.forEach(sem => {
       sem.cursos.forEach(c => {
@@ -307,6 +308,7 @@
 
     function renderMalla() {
       const grid = document.getElementById('grid');
+      if (!grid) return;
       grid.innerHTML = '';
 
       let totalCourses = 0;
@@ -345,7 +347,7 @@
           card.innerHTML = `
             <div class="course-code">
               <span>${curso.code}</span>
-              ${isLocked ? '<span class="lock-icon">🔒</span>' : ''}
+              ${isLocked ? '<span>🔒</span>' : ''}
               ${isApproved ? '<span>✓</span>' : ''}
             </div>
             <div class="course-name">${curso.name}</div>
@@ -354,7 +356,7 @@
           `;
 
           card.addEventListener('click', () => {
-            if (isLocked) return; // Si está bloqueado no permite interactuar
+            if (isLocked) return;
 
             if (approvedCourses.has(curso.code)) {
               approvedCourses.delete(curso.code);
@@ -362,7 +364,10 @@
               approvedCourses.add(curso.code);
             }
 
-            localStorage.setItem('approvedCourses', JSON.stringify(Array.from(approvedCourses)));
+            try {
+              localStorage.setItem('approvedCourses', JSON.stringify(Array.from(approvedCourses)));
+            } catch(e){}
+
             renderMalla();
           });
 
@@ -377,6 +382,7 @@
       document.getElementById('credits-count').innerText = totalCredits;
     }
 
+    document.addEventListener('DOMContentLoaded', renderMalla);
     renderMalla();
   </script>
 </body>
